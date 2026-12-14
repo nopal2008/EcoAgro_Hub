@@ -1,0 +1,40 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: ecoagro_mysql
+    restart: unless-stopped
+    command: --log-bin-trust-function-creators=1
+    environment:
+      MYSQL_DATABASE: ecoagro_hub
+      MYSQL_ROOT_PASSWORD: secretpassword
+      MYSQL_USER: ecoagro
+      MYSQL_PASSWORD: secretpassword
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysqldata:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    container_name: ecoagro_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  minio:
+    image: pgsty/minio:latest
+    container_name: ecoagro_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ecoagro
+      MINIO_ROOT_PASSWORD: ecoagrosecret
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+volumes:
+  mysqldata:
+  miniodata:

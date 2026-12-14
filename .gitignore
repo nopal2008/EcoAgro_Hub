@@ -1,0 +1,27 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment & Secrets
+.env
+backend-laravel/.env
+ai-gis-service/.env
+
+# Laravel / PHP / Node
+backend-laravel/vendor/
+backend-laravel/node_modules/
+backend-laravel/public/build/
+backend-laravel/public/hot
+backend-laravel/public/storage
+backend-laravel/storage/*.key
+backend-laravel/storage/logs/*.log
+backend-laravel/database/*.sqlite
+backend-laravel/.phpunit.result.cache
+
+# Python AI-GIS Service
+ai-gis-service/.venv/
+ai-gis-service/venv/
+ai-gis-service/__pycache__/
+*.pyc

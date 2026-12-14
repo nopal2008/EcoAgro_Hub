@@ -1,0 +1,820 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  client
+  agronomist
+  company_admin
+  super_admin
+  @@map("user_role")
+}
+
+enum PartnershipStatus {
+  pending
+  active
+  ended
+  rejected
+  @@map("partnership_status")
+}
+
+enum DataMode {
+  api
+  iot
+  @@map("data_mode")
+}
+
+enum DataSource {
+  api
+  iot
+  manual
+  @@map("data_source")
+}
+
+enum RiskStatus {
+  optimal
+  warning
+  critical
+  @@map("risk_status")
+}
+
+enum SoilType {
+  loam
+  sandy
+  peat
+  clay
+  @@map("soil_type")
+}
+
+enum DeviceStatus {
+  online
+  offline
+  maintenance
+  retired
+  @@map("device_status")
+}
+
+enum Connectivity {
+  wifi
+  lora
+  gsm
+  @@map("connectivity")
+}
+
+enum ReadingQuality {
+  ok
+  suspect
+  invalid
+  @@map("reading_quality")
+}
+
+enum MeasurementMethod {
+  test_kit
+  lab
+  handheld_meter
+  @@map("measurement_method")
+}
+
+enum SensorType {
+  soil_ph
+  rain_ph
+  soil_moisture
+  air_temp
+  humidity
+  wind
+  @@map("sensor_type")
+}
+
+enum WeatherSource {
+  bmkg
+  nasa_power
+  copernicus
+  @@map("weather_source")
+}
+
+enum SeasonPhase {
+  dry
+  transition
+  wet
+  @@map("season_phase")
+}
+
+enum AlertType {
+  ph_drop
+  high_wind
+  heavy_rain
+  pest_risk
+  device_offline
+  drought
+  @@map("alert_type")
+}
+
+enum Severity {
+  low
+  medium
+  high
+  critical
+  @@map("severity")
+}
+
+enum AlertState {
+  open
+  acknowledged
+  resolved
+  @@map("alert_state")
+}
+
+enum CalcKind {
+  dolomite
+  spray_window
+  crop_match
+  water_balance
+  pest_risk
+  harvest_projection
+  @@map("calc_kind")
+}
+
+enum FormulaStatus {
+  draft
+  validated
+  retired
+  @@map("formula_status")
+}
+
+enum TaskCategory {
+  soil_treatment
+  spray_window
+  irrigation
+  drainage
+  pest_control
+  manual_test
+  @@map("task_category")
+}
+
+enum Priority {
+  low
+  medium
+  high
+  @@map("priority")
+}
+
+enum TaskStatus {
+  pending
+  in_progress
+  completed
+  dismissed
+  @@map("task_status")
+}
+
+enum ConsultStatus {
+  open
+  pending_agronomist
+  resolved
+  @@map("consult_status")
+}
+
+enum VisitStatus {
+  requested
+  scheduled
+  completed
+  cancelled
+  @@map("visit_status")
+}
+
+enum CyclePhase {
+  tillage
+  planting
+  maintenance
+  harvest
+  @@map("cycle_phase")
+}
+
+enum CycleStatus {
+  active
+  closed
+  @@map("cycle_status")
+}
+
+enum OfftakerStatus {
+  planned
+  confirmed
+  harvested
+  @@map("offtaker_status")
+}
+
+enum LogisticsType {
+  lime_delivery
+  fertilizer_delivery
+  harvest_pickup
+  @@map("logistics_type")
+}
+
+enum LogisticsStatus {
+  planned
+  in_transit
+  done
+  cancelled
+  @@map("logistics_status")
+}
+
+enum NotifChannel {
+  in_app
+  push
+  whatsapp
+  sms
+  @@map("notif_channel")
+}
+
+enum NotifStatus {
+  queued
+  sent
+  failed
+  read
+  @@map("notif_status")
+}
+
+enum FileKind {
+  leaf_photo
+  attachment
+  report
+  @@map("file_kind")
+}
+
+enum RunStatus {
+  success
+  failed
+  partial
+  @@map("run_status")
+}
+
+model Company {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  name String
+  address String?
+  contactPhone String? @map("contact_phone")
+  regionCoverage String[] @map("region_coverage")
+  isVerified Boolean @default(false) @map("is_verified")
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt DateTime? @db.Timestamptz(3) @map("deleted_at")
+  users User[]
+  partnerships Partnership[]
+  logisticsJobs LogisticsJob[]
+  @@map("companies")
+}
+
+model User {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  companyId BigInt? @map("company_id")
+  name String
+  email String @unique
+  passwordHash String @map("password_hash")
+  phone String?
+  role UserRole @default(client)
+  avatarUrl String? @map("avatar_url")
+  isActive Boolean @default(true) @map("is_active")
+  lastLoginAt DateTime? @db.Timestamptz(3) @map("last_login_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt DateTime? @db.Timestamptz(3) @map("deleted_at")
+  company Company? @relation(fields: [companyId], references: [id])
+  refreshTokens RefreshToken[]
+  farms Farm[]
+  partnerships Partnership[]
+  measurements ManualMeasurement[]
+  calibrations DeviceCalibration[]
+  tasksCreated ActionTask[] @relation("TaskCreator")
+  tasksValidated ActionTask[] @relation("TaskValidator")
+  consultsAsClient Consultation[] @relation("ConsultClient")
+  consultsAsAgronomist Consultation[] @relation("ConsultAgronomist")
+  messages ConsultationMessage[]
+  visitsRequested FieldVisit[] @relation("VisitRequester")
+  visitsAssigned FieldVisit[] @relation("VisitOfficer")
+  attachments Attachment[]
+  notifications Notification[]
+  notificationPrefs NotificationPreference[]
+  auditLogs AuditLog[]
+  formulasValidated FormulaVersion[]
+  calcRuns CalculationRun[]
+  alertsAcknowledged Alert[]
+  @@index([companyId])
+  @@map("users")
+}
+
+model RefreshToken {
+  id BigInt @id @default(autoincrement())
+  userId BigInt @map("user_id")
+  tokenHash String @unique @map("token_hash")
+  familyId String @db.Uuid @map("family_id")
+  userAgent String? @map("user_agent")
+  ip String?
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model Partnership {
+  id BigInt @id @default(autoincrement())
+  farmerId BigInt @map("farmer_id")
+  companyId BigInt @map("company_id")
+  status PartnershipStatus @default(pending)
+  dataSharingConsent Boolean @default(false) @map("data_sharing_consent")
+  consentGrantedAt DateTime? @db.Timestamptz(3) @map("consent_granted_at")
+  consentRevokedAt DateTime? @db.Timestamptz(3) @map("consent_revoked_at")
+  startedAt DateTime? @db.Timestamptz(3) @map("started_at")
+  endedAt DateTime? @db.Timestamptz(3) @map("ended_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  farmer User @relation(fields: [farmerId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+  plots Plot[]
+  @@index([companyId, status])
+  @@index([farmerId])
+  @@map("partnerships")
+}
+
+model Farm {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  ownerId BigInt @map("owner_id")
+  name String
+  address String?
+  regionCode String? @map("region_code")
+  timezone String @default("Asia/Jakarta")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt DateTime? @db.Timestamptz(3) @map("deleted_at")
+  owner User @relation(fields: [ownerId], references: [id])
+  plots Plot[]
+  @@index([ownerId])
+  @@map("farms")
+}
+
+model Plot {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  farmId BigInt @map("farm_id")
+  partnershipId BigInt? @map("partnership_id")
+  name String
+  geojson Json
+  geom Unsupported("geometry(Polygon,4326)")?
+  centroid Unsupported("geometry(Point,4326)")?
+  areaHa Decimal @default(0) @db.Decimal(10,4) @map("area_ha")
+  bmkgAdm4Code String? @map("bmkg_adm4_code")
+  soilType SoilType @default(loam) @map("soil_type")
+  targetPh Decimal @db.Decimal(4,2) @default(6.4) @map("target_ph")
+  activeMode DataMode @default(api) @map("active_mode")
+  riskStatus RiskStatus @default(optimal) @map("risk_status")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt DateTime? @db.Timestamptz(3) @map("deleted_at")
+  farm Farm @relation(fields: [farmId], references: [id])
+  partnership Partnership? @relation(fields: [partnershipId], references: [id])
+  devices IotDevice[]
+  measurements ManualMeasurement[]
+  weather WeatherSnapshot[]
+  alerts Alert[]
+  tasks ActionTask[]
+  runs CalculationRun[]
+  recommendations CropRecommendation[]
+  cycles CropCycle[]
+  consultations Consultation[]
+  visits FieldVisit[]
+  @@index([farmId])
+  @@index([partnershipId])
+  @@index([bmkgAdm4Code])
+  @@map("plots")
+}
+
+model IotDevice {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  plotId BigInt @map("plot_id")
+  deviceCode String @unique @map("device_code")
+  tokenHash String @unique @map("token_hash")
+  tokenPrefix String @map("token_prefix")
+  connectivity Connectivity @default(wifi)
+  status DeviceStatus @default(offline)
+  firmwareVersion String? @map("firmware_version")
+  latitude Decimal? @db.Decimal(9,6)
+  longitude Decimal? @db.Decimal(9,6)
+  lastSeenAt DateTime? @db.Timestamptz(3) @map("last_seen_at")
+  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  readings SensorReading[]
+  calibrations DeviceCalibration[]
+  alerts Alert[]
+  @@index([plotId])
+  @@index([status, lastSeenAt])
+  @@map("iot_devices")
+}
+
+model DeviceCalibration {
+  id BigInt @id @default(autoincrement())
+  deviceId BigInt @map("device_id")
+  sensor SensorType
+  method String?
+  offsetValue Decimal? @db.Decimal(8,4) @map("offset_value")
+  slopeValue Decimal? @db.Decimal(8,4) @map("slope_value")
+  performedById BigInt? @map("performed_by_id")
+  calibratedAt DateTime @db.Timestamptz(3) @map("calibrated_at")
+  nextDueAt DateTime? @db.Timestamptz(3) @map("next_due_at")
+  note String?
+  device IotDevice @relation(fields: [deviceId], references: [id])
+  performedBy User? @relation(fields: [performedById], references: [id])
+  @@index([deviceId, sensor, calibratedAt])
+  @@map("device_calibrations")
+}
+
+model SensorReading {
+  deviceId BigInt @map("device_id")
+  recordedAt DateTime @db.Timestamptz(3) @map("recorded_at")
+  soilPh Decimal? @db.Decimal(4,2) @map("soil_ph")
+  rainPh Decimal? @db.Decimal(4,2) @map("rain_ph")
+  soilMoisturePct Decimal? @db.Decimal(5,2) @map("soil_moisture_pct")
+  airTempC Decimal? @db.Decimal(5,2) @map("air_temp_c")
+  airHumidityPct Decimal? @db.Decimal(5,2) @map("air_humidity_pct")
+  windSpeedKmh Decimal? @db.Decimal(5,2) @map("wind_speed_kmh")
+  windDirDeg Int? @map("wind_dir_deg")
+  quality ReadingQuality @default(ok)
+  ingestedAt DateTime @default(now()) @db.Timestamptz(3) @map("ingested_at")
+  device IotDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  @@id([deviceId, recordedAt])
+  @@index([recordedAt])
+  @@map("sensor_readings")
+}
+
+model ManualMeasurement {
+  id BigInt @id @default(autoincrement())
+  plotId BigInt @map("plot_id")
+  measuredById BigInt @map("measured_by_id")
+  method MeasurementMethod
+  soilPh Decimal @db.Decimal(4,2) @map("soil_ph")
+  measuredAt DateTime @db.Timestamptz(3) @map("measured_at")
+  labReference String? @map("lab_reference")
+  note String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  measuredBy User @relation(fields: [measuredById], references: [id])
+  @@index([plotId, measuredAt])
+  @@map("manual_measurements")
+}
+
+model WeatherSnapshot {
+  id BigInt @id @default(autoincrement())
+  plotId BigInt @map("plot_id")
+  source WeatherSource
+  validAt DateTime @db.Timestamptz(3) @map("valid_at")
+  fetchedAt DateTime @default(now()) @db.Timestamptz(3) @map("fetched_at")
+  temperatureC Decimal? @db.Decimal(5,2) @map("temperature_c")
+  rainfallMm Decimal? @db.Decimal(10,2) @map("rainfall_mm")
+  rainProbabilityPct Decimal? @db.Decimal(5,2) @map("rain_probability_pct")
+  windSpeedKmh Decimal? @db.Decimal(5,2) @map("wind_speed_kmh")
+  windDirDeg Int? @map("wind_dir_deg")
+  solarRadiationMj Decimal? @db.Decimal(10,2) @map("solar_radiation_mj")
+  ndviIndex Decimal? @db.Decimal(4,3) @map("ndvi_index")
+  seasonPhase SeasonPhase? @map("season_phase")
+  rawPayload Json? @map("raw_payload")
+  plot Plot @relation(fields: [plotId], references: [id])
+  @@unique([plotId, source, validAt])
+  @@index([plotId, validAt])
+  @@map("weather_snapshots")
+}
+
+model IntegrationRun {
+  id BigInt @id @default(autoincrement())
+  source WeatherSource
+  scope String?
+  status RunStatus
+  startedAt DateTime @default(now()) @db.Timestamptz(3) @map("started_at")
+  finishedAt DateTime? @db.Timestamptz(3) @map("finished_at")
+  records Int @default(0)
+  errorMessage String? @map("error_message")
+  @@index([source, startedAt])
+  @@map("integration_runs")
+}
+
+model Crop {
+  id BigInt @id @default(autoincrement())
+  name String @unique
+  minPh Decimal @db.Decimal(4,2) @map("min_ph")
+  maxPh Decimal @db.Decimal(4,2) @map("max_ph")
+  tempMinC Decimal? @db.Decimal(5,2) @map("temp_min_c")
+  tempMaxC Decimal? @db.Decimal(5,2) @map("temp_max_c")
+  growthDurationDays Int @map("growth_duration_days")
+  imageUrl String? @map("image_url")
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  seasonFits CropSeasonFit[]
+  recommendations CropRecommendation[]
+  cycles CropCycle[]
+  @@map("crops")
+}
+
+model CropSeasonFit {
+  cropId BigInt @map("crop_id")
+  seasonPhase SeasonPhase @map("season_phase")
+  fitPct Int @map("fit_pct")
+  crop Crop @relation(fields: [cropId], references: [id], onDelete: Cascade)
+  @@id([cropId, seasonPhase])
+  @@map("crop_season_fits")
+}
+
+model FormulaVersion {
+  id BigInt @id @default(autoincrement())
+  code String
+  version Int
+  params Json
+  status FormulaStatus @default(draft)
+  sourceRef String? @map("source_ref")
+  validatedById BigInt? @map("validated_by_id")
+  validatedAt DateTime? @db.Timestamptz(3) @map("validated_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  validatedBy User? @relation(fields: [validatedById], references: [id])
+  runs CalculationRun[]
+  @@unique([code, version])
+  @@map("formula_versions")
+}
+
+model CalculationRun {
+  id BigInt @id @default(autoincrement())
+  plotId BigInt @map("plot_id")
+  kind CalcKind
+  formulaVersionId BigInt? @map("formula_version_id")
+  dataSource DataSource @map("data_source")
+  confidence Decimal? @db.Decimal(3,2)
+  inputs Json
+  outputs Json
+  createdById BigInt? @map("created_by_id")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  formula FormulaVersion? @relation(fields: [formulaVersionId], references: [id])
+  createdBy User? @relation(fields: [createdById], references: [id])
+  recommendations CropRecommendation[]
+  tasks ActionTask[]
+  @@index([plotId, kind, createdAt])
+  @@map("calculation_runs")
+}
+
+model CropRecommendation {
+  id BigInt @id @default(autoincrement())
+  plotId BigInt @map("plot_id")
+  cropId BigInt @map("crop_id")
+  runId BigInt @map("run_id")
+  matchScorePct Int @map("match_score_pct")
+  reasoning String?
+  calculatedAt DateTime @default(now()) @db.Timestamptz(3) @map("calculated_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  crop Crop @relation(fields: [cropId], references: [id])
+  run CalculationRun @relation(fields: [runId], references: [id])
+  @@unique([runId, cropId])
+  @@index([plotId, calculatedAt])
+  @@map("crop_recommendations")
+}
+
+model ActionTask {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  plotId BigInt @map("plot_id")
+  runId BigInt? @map("run_id")
+  createdById BigInt? @map("created_by_id")
+  title String
+  conditionDetected String? @map("condition_detected")
+  cropImpact String? @map("crop_impact")
+  exactAction String @map("exact_action")
+  category TaskCategory
+  priority Priority @default(medium)
+  status TaskStatus @default(pending)
+  doseKgPerHa Decimal? @db.Decimal(10,2) @map("dose_kg_per_ha")
+  doseTotalKg Decimal? @db.Decimal(10,2) @map("dose_total_kg")
+  dueAt DateTime? @db.Timestamptz(3) @map("due_at")
+  validatedById BigInt? @map("validated_by_id")
+  validatedAt DateTime? @db.Timestamptz(3) @map("validated_at")
+  completedAt DateTime? @db.Timestamptz(3) @map("completed_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  run CalculationRun? @relation(fields: [runId], references: [id])
+  createdBy User? @relation("TaskCreator", fields: [createdById], references: [id])
+  validatedBy User? @relation("TaskValidator", fields: [validatedById], references: [id])
+  @@index([plotId, status, dueAt])
+  @@map("action_tasks")
+}
+
+model Alert {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  plotId BigInt @map("plot_id")
+  deviceId BigInt? @map("device_id")
+  sourceMode DataMode @map("source_mode")
+  alertType AlertType @map("alert_type")
+  severity Severity
+  state AlertState @default(open)
+  dedupKey String @map("dedup_key")
+  title String
+  description String?
+  metricSnapshot Json? @map("metric_snapshot")
+  openedAt DateTime @default(now()) @db.Timestamptz(3) @map("opened_at")
+  acknowledgedById BigInt? @map("acknowledged_by_id")
+  acknowledgedAt DateTime? @db.Timestamptz(3) @map("acknowledged_at")
+  resolvedAt DateTime? @db.Timestamptz(3) @map("resolved_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  device IotDevice? @relation(fields: [deviceId], references: [id])
+  acknowledgedBy User? @relation(fields: [acknowledgedById], references: [id])
+  @@index([plotId, state])
+  @@index([openedAt])
+  @@map("alerts")
+}
+
+model Attachment {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  ownerId BigInt @map("owner_id")
+  kind FileKind
+  storageKey String @unique @map("storage_key")
+  mimeType String @map("mime_type")
+  sizeBytes Int @map("size_bytes")
+  checksumSha256 String? @map("checksum_sha256")
+  confirmedAt DateTime? @db.Timestamptz(3) @map("confirmed_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  owner User @relation(fields: [ownerId], references: [id])
+  messages ConsultationMessage[]
+  @@index([ownerId])
+  @@map("attachments")
+}
+
+model Consultation {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  plotId BigInt @map("plot_id")
+  clientId BigInt @map("client_id")
+  agronomistId BigInt? @map("agronomist_id")
+  subject String
+  status ConsultStatus @default(open)
+  closedAt DateTime? @db.Timestamptz(3) @map("closed_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  client User @relation("ConsultClient", fields: [clientId], references: [id])
+  agronomist User? @relation("ConsultAgronomist", fields: [agronomistId], references: [id])
+  messages ConsultationMessage[]
+  visits FieldVisit[]
+  @@index([agronomistId, status])
+  @@index([clientId])
+  @@index([plotId])
+  @@map("consultations")
+}
+
+model ConsultationMessage {
+  id BigInt @id @default(autoincrement())
+  consultationId BigInt @map("consultation_id")
+  senderId BigInt @map("sender_id")
+  body String?
+  attachmentId BigInt? @map("attachment_id")
+  sensorSnapshot Json? @map("sensor_snapshot")
+  sentAt DateTime @default(now()) @db.Timestamptz(3) @map("sent_at")
+  readAt DateTime? @db.Timestamptz(3) @map("read_at")
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id])
+  attachment Attachment? @relation(fields: [attachmentId], references: [id])
+  @@index([consultationId, sentAt])
+  @@map("consultation_messages")
+}
+
+model FieldVisit {
+  id BigInt @id @default(autoincrement())
+  publicId String @unique @default(uuid()) @db.Uuid @map("public_id")
+  plotId BigInt @map("plot_id")
+  consultationId BigInt? @map("consultation_id")
+  requestedById BigInt @map("requested_by_id")
+  assignedOfficerId BigInt? @map("assigned_officer_id")
+  proposedAt DateTime @db.Timestamptz(3) @map("proposed_at")
+  scheduledAt DateTime? @db.Timestamptz(3) @map("scheduled_at")
+  purpose String
+  officerNotes String? @map("officer_notes")
+  status VisitStatus @default(requested)
+  completedAt DateTime? @db.Timestamptz(3) @map("completed_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  consultation Consultation? @relation(fields: [consultationId], references: [id])
+  requestedBy User @relation("VisitRequester", fields: [requestedById], references: [id])
+  assignedOfficer User? @relation("VisitOfficer", fields: [assignedOfficerId], references: [id])
+  @@index([assignedOfficerId, scheduledAt])
+  @@index([plotId])
+  @@map("field_visits")
+}
+
+model CropCycle {
+  id BigInt @id @default(autoincrement())
+  plotId BigInt @map("plot_id")
+  cropId BigInt @map("crop_id")
+  status CycleStatus @default(active)
+  currentPhase CyclePhase @default(tillage) @map("current_phase")
+  plantingDate DateTime? @db.Date @map("planting_date")
+  estimatedHarvestDate DateTime? @db.Date @map("estimated_harvest_date")
+  actualHarvestDate DateTime? @db.Date @map("actual_harvest_date")
+  estimatedYieldTons Decimal? @db.Decimal(10,2) @map("estimated_yield_tons")
+  actualYieldTons Decimal? @db.Decimal(10,2) @map("actual_yield_tons")
+  offtakerStatus OfftakerStatus @default(planned) @map("offtaker_status")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  plot Plot @relation(fields: [plotId], references: [id])
+  crop Crop @relation(fields: [cropId], references: [id])
+  phases CyclePhasePlan[]
+  logistics LogisticsJob[]
+  @@index([plotId, status])
+  @@map("crop_cycles")
+}
+
+model CyclePhasePlan {
+  id BigInt @id @default(autoincrement())
+  cycleId BigInt @map("cycle_id")
+  phase CyclePhase
+  plannedStart DateTime @db.Date @map("planned_start")
+  plannedEnd DateTime @db.Date @map("planned_end")
+  actualStart DateTime? @db.Date @map("actual_start")
+  actualEnd DateTime? @db.Date @map("actual_end")
+  cycle CropCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  @@unique([cycleId, phase])
+  @@map("cycle_phase_plans")
+}
+
+model LogisticsJob {
+  id BigInt @id @default(autoincrement())
+  cycleId BigInt @map("cycle_id")
+  companyId BigInt @map("company_id")
+  jobType LogisticsType @map("job_type")
+  status LogisticsStatus @default(planned)
+  scheduledAt DateTime @db.Timestamptz(3) @map("scheduled_at")
+  quantity Decimal? @db.Decimal(10,2)
+  unit String?
+  note String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+  cycle CropCycle @relation(fields: [cycleId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+  @@index([companyId, status, scheduledAt])
+  @@map("logistics_jobs")
+}
+
+model Notification {
+  id BigInt @id @default(autoincrement())
+  userId BigInt @map("user_id")
+  channel NotifChannel
+  type String
+  title String
+  body String?
+  payload Json?
+  status NotifStatus @default(queued)
+  attempts Int @default(0)
+  sentAt DateTime? @db.Timestamptz(3) @map("sent_at")
+  readAt DateTime? @db.Timestamptz(3) @map("read_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  user User @relation(fields: [userId], references: [id])
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  userId BigInt @map("user_id")
+  channel NotifChannel
+  enabled Boolean @default(true)
+  quietFrom String? @map("quiet_from")
+  quietTo String? @map("quiet_to")
+  user User @relation(fields: [userId], references: [id])
+  @@id([userId, channel])
+  @@map("notification_preferences")
+}
+
+model AuditLog {
+  id BigInt @id @default(autoincrement())
+  actorId BigInt? @map("actor_id")
+  action String
+  entityType String @map("entity_type")
+  entityId String @map("entity_id")
+  before Json?
+  after Json?
+  ip String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  actor User? @relation(fields: [actorId], references: [id])
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
