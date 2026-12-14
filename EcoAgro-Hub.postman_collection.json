@@ -1,0 +1,646 @@
+{
+  "info": {
+    "name": "EcoAgro Hub API v1",
+    "description": "Koleksi Postman lengkap untuk menguji seluruh endpoint EcoAgro Hub (Laravel API v1 + AI-GIS Service). Jalankan Login terlebih dahulu — access_token otomatis tersimpan ke variable {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "ai_gis_url", "value": "http://127.0.0.1:8001" },
+    { "key": "token", "value": "" },
+    { "key": "refresh_token", "value": "" },
+    { "key": "farm_id", "value": "" },
+    { "key": "plot_id", "value": "" },
+    { "key": "company_id", "value": "" },
+    { "key": "partnership_id", "value": "" },
+    { "key": "device_id", "value": "" },
+    { "key": "device_token", "value": "" },
+    { "key": "formula_id", "value": "" },
+    { "key": "alert_id", "value": "" },
+    { "key": "task_id", "value": "" },
+    { "key": "cycle_id", "value": "" },
+    { "key": "attachment_id", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. Health Checks",
+      "item": [
+        {
+          "name": "Healthz (Laravel)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/healthz"
+          }
+        },
+        {
+          "name": "Readyz (MySQL Check)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/readyz"
+          }
+        },
+        {
+          "name": "Health (AI-GIS FastAPI)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{ai_gis_url}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M1. Auth & Profile",
+      "item": [
+        {
+          "name": "Login Petani (Auto-Save Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.access_token) pm.collectionVariables.set('token', res.access_token);",
+                  "if (res.refresh_token) pm.collectionVariables.set('refresh_token', res.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@ecoagro.test\",\n  \"password\": \"password\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login Agronomis (Auto-Save Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.access_token) pm.collectionVariables.set('token', res.access_token);",
+                  "if (res.refresh_token) pm.collectionVariables.set('refresh_token', res.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ahmad@ptpertanian.test\",\n  \"password\": \"password\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login Super Admin (Auto-Save Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.access_token) pm.collectionVariables.set('token', res.access_token);",
+                  "if (res.refresh_token) pm.collectionVariables.set('refresh_token', res.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"superadmin@ecoagro.test\",\n  \"password\": \"password\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Refresh Token (Rotation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.access_token) pm.collectionVariables.set('token', res.access_token);",
+                  "if (res.refresh_token) pm.collectionVariables.set('refresh_token', res.refresh_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/refresh"
+          }
+        },
+        {
+          "name": "Get Profile (/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/me"
+          }
+        },
+        {
+          "name": "Update Profile (/me)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"081299887766\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M2. Companies & Partnerships",
+      "item": [
+        {
+          "name": "List Verified Companies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data[0]) pm.collectionVariables.set('company_id', res.data[0].public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/companies?verified=true"
+          }
+        },
+        {
+          "name": "List Partnerships",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data[0]) pm.collectionVariables.set('partnership_id', res.data[0].public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/partnerships"
+          }
+        },
+        {
+          "name": "Update Consent (Grant/Revoke)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"granted\": true\n}"
+            },
+            "url": "{{base_url}}/api/v1/partnerships/{{partnership_id}}/consent"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M3. Farms & Plots (GIS)",
+      "item": [
+        {
+          "name": "Create Farm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.public_id) pm.collectionVariables.set('farm_id', res.public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kebun Postman\",\n  \"address\": \"Lumajang, Jawa Timur\",\n  \"region_code\": \"35.08.10.2001\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/farms"
+          }
+        },
+        {
+          "name": "Create Plot under Farm (Polygon Validation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.public_id) pm.collectionVariables.set('plot_id', res.public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Blok Uji Postman\",\n  \"soil_type\": \"loam\",\n  \"target_ph\": 6.4,\n  \"active_mode\": \"api\",\n  \"geometry\": {\n    \"type\": \"Polygon\",\n    \"coordinates\": [[\n      [113.2225, -8.1339],\n      [113.2235, -8.1339],\n      [113.2235, -8.1331],\n      [113.2225, -8.1331],\n      [113.2225, -8.1339]\n    ]]\n  }\n}"
+            },
+            "url": "{{base_url}}/api/v1/farms/{{farm_id}}/plots"
+          }
+        },
+        {
+          "name": "List Plots (Auto-Save First plot_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data[0]) pm.collectionVariables.set('plot_id', res.data[0].public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots"
+          }
+        },
+        {
+          "name": "List Plots GeoJSON (?bbox)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots?bbox=113.0,-8.5,113.5,-8.0"
+          }
+        },
+        {
+          "name": "Switch Plot Mode (api/iot)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"iot\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/mode"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M4. Crops & Formulas",
+      "item": [
+        {
+          "name": "List Crops (Public)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/crops"
+          }
+        },
+        {
+          "name": "List Formula Versions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data[0]) pm.collectionVariables.set('formula_id', res.data[0].public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/admin/formulas"
+          }
+        },
+        {
+          "name": "Validate Formula (Agronomist/SuperAdmin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/admin/formulas/{{formula_id}}/validate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M5. IoT Devices & Batch Ingest",
+      "item": [
+        {
+          "name": "Register IoT Device (Auto-Save device_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.device && res.device.public_id) pm.collectionVariables.set('device_id', res.device.public_id);",
+                  "if (res.device_token) pm.collectionVariables.set('device_token', res.device_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_code\": \"IOT-POSTMAN-01\",\n  \"connectivity\": \"wifi\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/devices"
+          }
+        },
+        {
+          "name": "Ingest Batch Sensor Readings (202)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{device_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"readings\": [\n    {\n      \"recorded_at\": \"2026-12-14T07:50:00Z\",\n      \"soil_ph\": 5.2,\n      \"soil_moisture_pct\": 65,\n      \"air_temp_c\": 28.5,\n      \"air_humidity_pct\": 80,\n      \"wind_speed_kmh\": 10.5\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/v1/iot/readings"
+          }
+        },
+        {
+          "name": "Get Device Readings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/devices/{{device_id}}/readings?bucket=raw"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M6-M8. Manual pH & Decision Engine",
+      "item": [
+        {
+          "name": "Submit Manual pH Measurement (Unlocks Dose)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"test_kit\",\n  \"soil_ph\": 5.3,\n  \"measured_at\": \"2026-12-14T07:00:00Z\",\n  \"note\": \"Uji lapangan via Postman\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/measurements"
+          }
+        },
+        {
+          "name": "Get Decision Summary (Dashboard Utama)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/decision-summary"
+          }
+        },
+        {
+          "name": "Run Calculation: Dolomite",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/calculations/dolomite"
+          }
+        },
+        {
+          "name": "Run Calculation: Spray Window (48h)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/calculations/spray_window"
+          }
+        },
+        {
+          "name": "Run Calculation: Crop Match",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/calculations/crop_match"
+          }
+        },
+        {
+          "name": "Get Weather & 48h Forecast",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/weather"
+          }
+        },
+        {
+          "name": "Get History (temp/wind/ph)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/history?metric=temp&compare=api"
+          }
+        },
+        {
+          "name": "Export Readings CSV",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/export.csv"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M9-M19. Alerts, Cycles, Company & Admin",
+      "item": [
+        {
+          "name": "List Alerts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data[0]) pm.collectionVariables.set('alert_id', res.data[0].public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/alerts"
+          }
+        },
+        {
+          "name": "Acknowledge Alert",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/alerts/{{alert_id}}/acknowledge"
+          }
+        },
+        {
+          "name": "Create Crop Cycle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.public_id) pm.collectionVariables.set('cycle_id', res.public_id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"crop_id\": 1,\n  \"planting_date\": \"2026-12-15\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/cycles"
+          }
+        },
+        {
+          "name": "Get Plot Calendar",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/plots/{{plot_id}}/calendar"
+          }
+        },
+        {
+          "name": "Company Dashboard (Login Agronomis/Admin dulu)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/company/dashboard"
+          }
+        },
+        {
+          "name": "Company Plots GeoJSON",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/company/plots"
+          }
+        },
+        {
+          "name": "Company Harvest Forecast",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/company/harvest-forecast"
+          }
+        },
+        {
+          "name": "Admin Audit Logs (Login Super Admin dulu)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/admin/audit-logs"
+          }
+        }
+      ]
+    }
+  ]
+}
