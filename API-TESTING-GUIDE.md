@@ -2,10 +2,6 @@
 
 Dokumen ini adalah panduan praktis langkah demi langkah untuk menguji **seluruh endpoint EcoAgro Hub** (Health, M1–M19 Laravel `/api/v1/*`, dan AI-GIS FastAPI port `8001`) menggunakan **Postman** maupun **automated test (PHPUnit)**.
 
----
-
-## 0. Persiapan Sebelum Testing
-
 ### A. Jalankan Layanan
 1. **Docker (MySQL 8.4, Redis 7, MinIO):**
    ```powershell

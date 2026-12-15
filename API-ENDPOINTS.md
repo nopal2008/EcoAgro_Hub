@@ -29,7 +29,7 @@
   ```
 - **Akun Demo (hasil `php artisan migrate:fresh --seed`):**
   | Role | Email | Password |
-  |---|---|---|
+  |---|---|---| 
   | `client` (Petani) | `budi@ecoagro.test` | `password` |
   | `agronomist` | `ahmad@ptpertanian.test` | `password` |
   | `company_admin` | `admin@ptpertanian.test` | `password` |

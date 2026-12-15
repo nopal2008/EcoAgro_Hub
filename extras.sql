@@ -8,7 +8,6 @@
 -- 0) Extensions (put at the top of the init migration)
 -- CREATE EXTENSION IF NOT EXISTS postgis;
 -- CREATE EXTENSION IF NOT EXISTS timescaledb;   -- optional, see section 6
-
 -- 1) Plot geometry sync: the app writes `geojson` (Polygon geometry); the DB derives geom, centroid, area_ha
 CREATE OR REPLACE FUNCTION plots_sync_geometry() RETURNS trigger AS $$
 BEGIN
