@@ -186,11 +186,11 @@ export default function KolaborasiPage() {
         <TabsList className='flex-wrap'>
           <TabsTrigger value='partnerships'>
             <Handshake className='mr-1.5 size-4' />
-            Kemitraan & Consent Privasi
+            Kemitraan &amp; Izin Data
           </TabsTrigger>
           <TabsTrigger value='chat'>
             <MessageSquare className='mr-1.5 size-4' />
-            Konsultasi Chat & AI Daun
+            Tanya Agronomis &amp; Cek Daun
           </TabsTrigger>
           <TabsTrigger value='visits'>
             <CalendarPlus className='mr-1.5 size-4' />
@@ -202,10 +202,10 @@ export default function KolaborasiPage() {
         <TabsContent value='partnerships' className='grid gap-5 lg:grid-cols-2'>
           <Card className='rounded-xl border-border/80'>
             <CardHeader>
-              <CardTitle className='text-base'>Kemitraan Saya & Kontrol Consent (HITL Privasi)</CardTitle>
-              <CardDescription className='text-xs'>
-                PT Pertanian hanya dapat melihat data blok Anda jika status kemitraan <strong>Active</strong> dan{' '}
-                <strong>Persetujuan Berbagi Data (Consent)</strong> diaktifkan.
+              <CardTitle className='text-base'>Kemitraan Saya &amp; Izin Berbagi Data</CardTitle>
+              <CardDescription className='text-sm'>
+                PT Pertanian hanya bisa melihat kondisi lahan Anda jika kemitraan sudah <strong>Aktif</strong> dan
+                tombol <strong>Izinkan Berbagi Data</strong> diaktifkan.
               </CardDescription>
             </CardHeader>
             <CardContent className='space-y-3'>
@@ -219,7 +219,7 @@ export default function KolaborasiPage() {
                     <div className='flex items-center justify-between gap-2'>
                       <div>
                         <p className='text-sm font-bold'>{p.company?.name ?? `Mitra #${p.company_id}`}</p>
-                        <p className='text-muted-foreground'>ID: {p.public_id.slice(0, 8)}…</p>
+                        <p className='text-xs text-muted-foreground'>Mitra Pendamping Pertanian</p>
                       </div>
                       <Badge
                         className={
@@ -230,17 +230,25 @@ export default function KolaborasiPage() {
                               : 'bg-slate-200 text-slate-700'
                         }
                       >
-                        {p.status}
+                        {p.status === 'active'
+                          ? 'Aktif'
+                          : p.status === 'pending'
+                            ? 'Menunggu Persetujuan'
+                            : p.status === 'rejected'
+                              ? 'Ditolak'
+                              : p.status}
                       </Badge>
                     </div>
 
-                    <div className='flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2'>
+                    <div className='flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2.5'>
                       <div className='flex items-center gap-2'>
                         <ShieldCheck className='size-4 text-[#10B981]' />
                         <div>
-                          <p className='font-semibold'>Persetujuan Berbagi Data (Consent)</p>
-                          <p className='text-[11px] text-muted-foreground'>
-                            {p.data_sharing_consent ? 'Data sensor & GIS dibagikan ke mitra' : 'Akses data ditutup'}
+                          <p className='font-semibold'>Izinkan Mitra Melihat Data Lahan</p>
+                          <p className='text-xs text-muted-foreground'>
+                            {p.data_sharing_consent
+                              ? 'Mitra dapat melihat kondisi cuaca, pH, & peta lahan Anda'
+                              : 'Akses data sedang ditutup'}
                           </p>
                         </div>
                       </div>
@@ -364,7 +372,9 @@ export default function KolaborasiPage() {
                       }`}
                     >
                       <p className='font-semibold'>{c.subject}</p>
-                      <p className='text-[11px] text-muted-foreground'>Status: {c.status}</p>
+                      <p className='text-[11px] text-muted-foreground'>
+                        Status: {c.status === 'open' ? 'Sedang Berjalan' : c.status === 'resolved' ? 'Selesai' : c.status}
+                      </p>
                     </button>
                   ))
                 )}
@@ -375,10 +385,10 @@ export default function KolaborasiPage() {
           <Card className='flex flex-col rounded-xl border-border/80 lg:col-span-8'>
             <CardHeader className='border-b pb-3'>
               <CardTitle className='text-base'>
-                {activeConsultation ? activeConsultation.subject : 'Ruang Chat Agronomis & Pra-Diagnosa AI'}
+                {activeConsultation ? activeConsultation.subject : 'Ruang Tanya Agronomis & Cek Foto Daun'}
               </CardTitle>
-              <CardDescription className='text-xs'>
-                Lampirkan foto daun (upload presigned 3 langkah) untuk memicu AI Pra-Diagnosa dan menunggu validasi
+              <CardDescription className='text-sm'>
+                Kirim pertanyaan atau foto daun yang bermasalah untuk dicek otomatis dan ditinjau langsung oleh
                 Agronomis.
               </CardDescription>
             </CardHeader>
@@ -403,12 +413,50 @@ export default function KolaborasiPage() {
                       </div>
                       <p className='mt-1.5 text-sm'>{msg.message}</p>
 
-                      {msg.attached_sensor_snapshot && (
-                        <div className='mt-2 rounded-lg border border-sky-200 bg-sky-50/70 p-2 text-[11px] text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200'>
-                          <strong>Snapshot Sensor Terkini Terlampir:</strong>{' '}
-                          {JSON.stringify(msg.attached_sensor_snapshot).slice(0, 180)}…
-                        </div>
-                      )}
+                      {msg.attached_sensor_snapshot && (() => {
+                        const snap = msg.attached_sensor_snapshot as Record<string, Record<string, unknown> | null>
+                        const sr = snap.sensor_reading
+                        const ws = snap.weather_snapshot
+                        const items: Array<{ label: string; value: string }> = []
+
+                        if (sr?.soil_ph !== null && sr?.soil_ph !== undefined) {
+                          items.push({ label: 'pH Tanah', value: Number(sr.soil_ph).toFixed(1) })
+                        }
+                        if (sr?.soil_moisture_pct !== null && sr?.soil_moisture_pct !== undefined) {
+                          items.push({ label: 'Kelembaban Tanah', value: `${Number(sr.soil_moisture_pct).toFixed(0)}%` })
+                        }
+                        const temp = sr?.air_temp_c ?? ws?.temperature_c
+                        if (temp !== null && temp !== undefined) {
+                          items.push({ label: 'Suhu', value: `${Number(temp).toFixed(1)}°C` })
+                        }
+                        const wind = sr?.wind_speed_kmh ?? ws?.wind_speed_kmh
+                        if (wind !== null && wind !== undefined) {
+                          items.push({ label: 'Angin', value: `${Number(wind).toFixed(1)} km/jam` })
+                        }
+                        if (ws?.rain_probability_pct !== null && ws?.rain_probability_pct !== undefined) {
+                          items.push({ label: 'Peluang Hujan', value: `${Number(ws.rain_probability_pct).toFixed(0)}%` })
+                        }
+
+                        return (
+                          <div className='mt-2 rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 text-xs text-sky-950 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-200'>
+                            <p className='font-semibold'>Data Kondisi Lahan Terlampir:</p>
+                            {items.length > 0 ? (
+                              <div className='mt-1.5 flex flex-wrap gap-1.5'>
+                                {items.map(it => (
+                                  <span
+                                    key={it.label}
+                                    className='rounded-full bg-background/90 px-2.5 py-0.5 text-[11px] font-medium text-foreground'
+                                  >
+                                    {it.label}: <strong>{it.value}</strong>
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className='mt-0.5 text-[11px] opacity-80'>Data cuaca &amp; sensor terkini ikut dikirim ke agronomis.</p>
+                            )}
+                          </div>
+                        )
+                      })()}
 
                       {msg.ai_diagnosis_payload && (
                         <div className='mt-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30'>

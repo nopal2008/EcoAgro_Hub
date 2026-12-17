@@ -116,8 +116,8 @@ export default function MitraKonsultasiPage() {
               >
                 <div className='flex items-center justify-between'>
                   <span className='font-bold'>{c.subject}</span>
-                  <Badge variant='outline' className='text-[10px]'>
-                    {c.status}
+                  <Badge variant='outline' className='text-[11px]'>
+                    {c.status === 'open' ? 'Aktif' : c.status === 'resolved' ? 'Selesai' : c.status}
                   </Badge>
                 </div>
                 <p className='mt-1 text-muted-foreground'>
@@ -187,7 +187,7 @@ export default function MitraKonsultasiPage() {
           <div className='flex items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3.5 text-xs text-red-800'>
             <AlertTriangle className='mt-0.5 size-4 shrink-0 text-red-600' />
             <div>
-              <p className='font-bold'>Bentrok Jadwal Petugas (409 officer_double_booked)</p>
+              <p className='font-bold'>Jadwal Petugas Bentrok</p>
               <p>{conflictAlert}</p>
             </div>
           </div>
@@ -214,7 +214,17 @@ export default function MitraKonsultasiPage() {
                 <div>
                   <div className='flex items-center gap-2'>
                     <span className='font-bold'>{v.land_plot?.plot_name ?? `Blok #${v.land_plot_id}`}</span>
-                    <Badge variant='outline'>{v.status}</Badge>
+                    <Badge variant='outline'>
+                      {v.status === 'requested'
+                        ? 'Menunggu Jadwal'
+                        : v.status === 'scheduled'
+                          ? 'Terjadwal'
+                          : v.status === 'completed'
+                            ? 'Selesai'
+                            : v.status === 'cancelled'
+                              ? 'Dibatalkan'
+                              : v.status}
+                    </Badge>
                   </div>
                   <p className='mt-1 text-muted-foreground'>{v.purpose}</p>
                   {v.scheduled_at && (

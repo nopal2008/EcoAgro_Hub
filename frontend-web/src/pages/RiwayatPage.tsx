@@ -191,15 +191,15 @@ export default function RiwayatPage() {
         <TabsList>
           <TabsTrigger value='charts'>
             <Activity className='mr-1.5 size-4' />
-            Grafik Historis & Ekspor CSV
+            Grafik Kondisi &amp; Unduh Data
           </TabsTrigger>
           <TabsTrigger value='devices'>
             <Radio className='mr-1.5 size-4' />
-            Perangkat IoT ({devices.length})
+            Alat Sensor Lahan ({devices.length})
           </TabsTrigger>
           <TabsTrigger value='manual-ph'>
             <FlaskConical className='mr-1.5 size-4' />
-            Riwayat pH Manual ({measurements.length})
+            Catatan Cek pH ({measurements.length})
           </TabsTrigger>
         </TabsList>
 
@@ -208,11 +208,11 @@ export default function RiwayatPage() {
           <Card className='rounded-xl border-border/80'>
             <CardHeader className='flex flex-wrap flex-row items-center justify-between gap-3'>
               <div>
-                <CardTitle className='text-base'>Riwayat Data Sensor — {activePlot.plot_name}</CardTitle>
-                <CardDescription className='text-xs'>
+                <CardTitle className='text-base'>Riwayat Kondisi Lahan — {activePlot.plot_name}</CardTitle>
+                <CardDescription className='text-sm'>
                   {history?.api_comparison_available === false
-                    ? 'pH Tanah hanya tersedia dari sensor fisik / ukur manual (API cuaca tidak mengukur pH tanah).'
-                    : 'Bandingkan data sensor IoT lapangan dengan sumber API BMKG/NASA.'}
+                    ? 'Nilai pH tanah hanya berasal dari alat sensor lahan atau hasil cek manual.'
+                    : 'Bandingkan catatan alat sensor di lahan dengan data cuaca BMKG.'}
                 </CardDescription>
               </div>
               <div className='flex flex-wrap items-center gap-2'>
@@ -232,12 +232,12 @@ export default function RiwayatPage() {
                     onClick={() => setCompareApi(v => !v)}
                     className={compareApi ? 'h-8 bg-[#0EA5E9] text-xs text-white hover:bg-sky-600' : 'h-8 text-xs'}
                   >
-                    Bandingkan API
+                    Bandingkan Cuaca BMKG
                   </Button>
                 )}
                 <Button size='sm' variant='outline' onClick={handleDownloadCsv} className='h-8 text-xs'>
                   <Download className='mr-1.5 size-3.5' />
-                  Unduh CSV
+                  Unduh Data (CSV)
                 </Button>
               </div>
             </CardHeader>
@@ -271,9 +271,9 @@ export default function RiwayatPage() {
         <TabsContent value='devices' className='space-y-4'>
           <Card className='rounded-xl border-border/80'>
             <CardHeader>
-              <CardTitle className='text-base'>Registrasi Perangkat IoT Baru</CardTitle>
-              <CardDescription className='text-xs'>
-                Token perangkat hanya ditampilkan sekali setelah registrasi (disimpan sebagai hash SHA-256 di server).
+              <CardTitle className='text-base'>Tambah Alat Sensor Baru</CardTitle>
+              <CardDescription className='text-sm'>
+                Kode koneksi alat hanya ditampilkan sekali setelah didaftarkan. Harap langsung dicatat atau disalin.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -316,7 +316,7 @@ export default function RiwayatPage() {
                   ) : (
                     <Plus className='mr-1.5 size-3.5' />
                   )}
-                  Daftarkan Device
+                  Tambah Alat Sensor
                 </Button>
               </form>
             </CardContent>
@@ -340,23 +340,23 @@ export default function RiwayatPage() {
                           : 'bg-slate-200 text-slate-700'
                       }
                     >
-                      {d.status}
+                      {d.status === 'online' ? 'Aktif' : 'Tidak Aktif'}
                     </Badge>
                   </div>
                   <div className='flex flex-wrap gap-2'>
                     <Button
                       size='sm'
                       variant='outline'
-                      className='h-7 text-xs'
+                      className='h-8 text-xs'
                       onClick={() => rotateTokenMutation.mutate(d.public_id)}
                     >
                       <RefreshCw className='mr-1 size-3' />
-                      Rotasi Token
+                      Buat Kode Baru
                     </Button>
                     <Button
                       size='sm'
                       variant='outline'
-                      className='h-7 text-xs'
+                      className='h-8 text-xs'
                       onClick={() => setCalDeviceId(d.public_id)}
                     >
                       <Wrench className='mr-1 size-3' />
@@ -365,11 +365,11 @@ export default function RiwayatPage() {
                     <Button
                       size='sm'
                       variant='outline'
-                      className='h-7 text-xs text-red-600'
+                      className='h-8 text-xs text-red-600'
                       onClick={() => revokeDeviceMutation.mutate(d.public_id)}
                     >
                       <Trash2 className='mr-1 size-3' />
-                      Cabut
+                      Putuskan Alat
                     </Button>
                   </div>
                 </CardContent>
@@ -408,7 +408,15 @@ export default function RiwayatPage() {
                     <div>
                       <p className='text-sm font-bold'>pH {Number(m.soil_ph).toFixed(2)}</p>
                       <p className='text-muted-foreground'>
-                        Metode: {m.method} • {new Date(m.measured_at).toLocaleString('id-ID')}
+                        Cara cek:{' '}
+                        {m.method === 'test_kit'
+                          ? 'Alat Tes pH'
+                          : m.method === 'lab'
+                            ? 'Uji Laboratorium'
+                            : m.method === 'handheld_meter'
+                              ? 'Alat pH Meter'
+                              : m.method}{' '}
+                        • {new Date(m.measured_at).toLocaleString('id-ID')}
                       </p>
                       {m.note && <p className='mt-0.5 text-muted-foreground'>{m.note}</p>}
                     </div>

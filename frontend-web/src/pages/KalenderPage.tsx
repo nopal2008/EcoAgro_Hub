@@ -148,15 +148,15 @@ export default function KalenderPage() {
               <div className='space-y-5'>
                 <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/30 p-3.5 text-xs'>
                   <div>
-                    <p className='text-base font-bold'>{cycle.crop?.name ?? `Crop #${cycle.crop_id}`}</p>
-                    <p className='text-muted-foreground'>
-                      Tanam:{' '}
+                    <p className='text-base font-bold'>{cycle.crop?.name ?? `Tanaman #${cycle.crop_id}`}</p>
+                    <p className='text-sm text-muted-foreground'>
+                      Mulai Tanam:{' '}
                       {new Date(cycle.planting_date).toLocaleDateString('id-ID', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric'
                       })}{' '}
-                      • Est. Panen:{' '}
+                      • Perkiraan Panen:{' '}
                       {cycle.estimated_harvest_date
                         ? new Date(cycle.estimated_harvest_date).toLocaleDateString('id-ID', {
                             day: 'numeric',
@@ -166,7 +166,9 @@ export default function KalenderPage() {
                         : '—'}
                     </p>
                   </div>
-                  <Badge className='bg-emerald-500/15 text-emerald-700 uppercase'>{cycle.current_phase}</Badge>
+                  <Badge className='bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700'>
+                    Tahap: {PHASES.find(p => p.key === cycle.current_phase)?.label ?? cycle.current_phase}
+                  </Badge>
                 </div>
 
                 {/* Phase Cards */}
@@ -220,7 +222,7 @@ export default function KalenderPage() {
                 {/* Close Cycle / Record Harvest */}
                 <div className='flex flex-wrap items-end gap-2 rounded-xl border p-3.5'>
                   <div className='flex-1 space-y-1'>
-                    <Label className='text-xs'>Catat Hasil Panen Aktual (Ton) & Tutup Siklus</Label>
+                    <Label className='text-xs font-semibold'>Catat Hasil Panen (Ton) &amp; Selesaikan Musim Tanam</Label>
                     <Input
                       type='number'
                       step='0.1'

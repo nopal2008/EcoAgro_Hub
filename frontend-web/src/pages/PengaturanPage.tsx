@@ -15,9 +15,9 @@ import { useAuthStore } from '@/store/auth'
 import type { NotificationPreference } from '@/types/api'
 
 const CHANNELS: Array<{ key: NotificationPreference['channel']; label: string }> = [
-  { key: 'in_app', label: 'In-App Notification' },
-  { key: 'push', label: 'Push Notification' },
-  { key: 'whatsapp', label: 'WhatsApp Alert' },
+  { key: 'in_app', label: 'Pemberitahuan di Aplikasi' },
+  { key: 'push', label: 'Notifikasi di HP / Browser' },
+  { key: 'whatsapp', label: 'Pesan WhatsApp' },
   { key: 'sms', label: 'SMS Darurat' }
 ]
 
@@ -65,7 +65,7 @@ export default function PengaturanPage() {
 
   const prefsMutation = useMutation({
     mutationFn: () => notificationApi.updatePreferences(prefs),
-    onSuccess: () => toast.success('Preferensi notifikasi & quiet hours tersimpan!'),
+    onSuccess: () => toast.success('Pengaturan pemberitahuan & jam istirahat tersimpan!'),
     onError: err => toast.error(parseApiError(err).detail)
   })
 
@@ -121,10 +121,10 @@ export default function PengaturanPage() {
         <CardHeader>
           <CardTitle className='flex items-center gap-2 text-base'>
             <Bell className='size-4 text-[#10B981]' />
-            Preferensi Notifikasi & Quiet Hours
+            Pengaturan Pemberitahuan &amp; Jam Istirahat
           </CardTitle>
-          <CardDescription className='text-xs'>
-            Atur saluran notifikasi peringatan lahan dan jam hening (quiet hours).
+          <CardDescription className='text-sm'>
+            Pilih cara menerima peringatan kondisi lahan dan atur jam istirahat agar tidak terganggu di malam hari.
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>
@@ -141,21 +141,21 @@ export default function PengaturanPage() {
               </div>
               <div className='grid grid-cols-2 gap-2'>
                 <div>
-                  <Label className='text-[11px] text-muted-foreground'>Quiet From</Label>
+                  <Label className='text-xs text-muted-foreground'>Jangan Ganggu Mulai</Label>
                   <Input
                     type='time'
                     value={pref.quiet_from ?? '22:00'}
                     onChange={e => updatePrefAt(idx, { quiet_from: e.target.value })}
-                    className='h-8 text-xs'
+                    className='h-9 text-sm'
                   />
                 </div>
                 <div>
-                  <Label className='text-[11px] text-muted-foreground'>Quiet To</Label>
+                  <Label className='text-xs text-muted-foreground'>Sampai Jam</Label>
                   <Input
                     type='time'
                     value={pref.quiet_to ?? '05:00'}
                     onChange={e => updatePrefAt(idx, { quiet_to: e.target.value })}
-                    className='h-8 text-xs'
+                    className='h-9 text-sm'
                   />
                 </div>
               </div>
@@ -168,7 +168,7 @@ export default function PengaturanPage() {
             className='w-full bg-[#10B981] text-white hover:bg-[#059669]'
           >
             {prefsMutation.isPending && <Loader2 className='mr-2 size-4 animate-spin' />}
-            Simpan Preferensi Notifikasi
+            Simpan Pengaturan Pemberitahuan
           </Button>
         </CardContent>
       </Card>

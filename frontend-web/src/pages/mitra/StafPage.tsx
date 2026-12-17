@@ -62,8 +62,9 @@ export default function MitraStafPage() {
             <UserPlus className='size-4 text-[#10B981]' />
             Undang Agronomis / Admin Mitra Baru
           </CardTitle>
-          <CardDescription className='text-xs'>
-            Tambahkan anggota tim PT Pertanian untuk mengelola konsultasi dan validasi HITL.
+          <CardDescription className='text-sm'>
+            Tambahkan anggota tim PT Pertanian untuk membantu menjawab konsultasi petani dan menyetujui rekomendasi
+            agronomi.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -97,7 +98,7 @@ export default function MitraStafPage() {
                   className='flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs'
                 >
                   <option value='agronomist'>Agronomis</option>
-                  <option value='company_admin'>Company Admin</option>
+                  <option value='company_admin'>Admin Mitra</option>
                 </select>
               </div>
               <div className='space-y-1'>
@@ -137,30 +138,38 @@ export default function MitraStafPage() {
                 <div>
                   <p className='font-bold'>{p.farmer?.name ?? `Petani #${p.farmer_id}`}</p>
                   <p className='text-muted-foreground'>{p.farmer?.email}</p>
-                  <p className='mt-0.5 text-[11px]'>
-                    Consent: <strong>{p.data_sharing_consent ? 'Aktif' : 'Belum diaktifkan'}</strong>
+                  <p className='mt-0.5 text-xs'>
+                    Izin Berbagi Data: <strong>{p.data_sharing_consent ? 'Diizinkan' : 'Belum diizinkan'}</strong>
                   </p>
                 </div>
                 <div className='flex items-center gap-1.5'>
-                  <Badge variant='outline' className='uppercase'>
-                    {p.status}
+                  <Badge variant='outline'>
+                    {p.status === 'active'
+                      ? 'Aktif'
+                      : p.status === 'pending'
+                        ? 'Menunggu'
+                        : p.status === 'rejected'
+                          ? 'Ditolak'
+                          : 'Berakhir'}
                   </Badge>
                   {p.status === 'pending' && (
                     <>
                       <Button
                         size='sm'
-                        className='h-7 bg-[#10B981] px-2 text-xs text-white hover:bg-[#059669]'
+                        className='h-8 bg-[#10B981] px-2.5 text-xs text-white hover:bg-[#059669]'
                         onClick={() => partnershipStatusMutation.mutate({ publicId: p.public_id, status: 'active' })}
                       >
-                        <Check className='size-3.5' />
+                        <Check className='mr-1 size-3.5' />
+                        Setujui
                       </Button>
                       <Button
                         size='sm'
                         variant='outline'
-                        className='h-7 px-2 text-xs text-red-600'
+                        className='h-8 px-2.5 text-xs text-red-600'
                         onClick={() => partnershipStatusMutation.mutate({ publicId: p.public_id, status: 'rejected' })}
                       >
-                        <X className='size-3.5' />
+                        <X className='mr-1 size-3.5' />
+                        Tolak
                       </Button>
                     </>
                   )}

@@ -55,23 +55,23 @@ export default function MitraPanenLogistikPage() {
         <CardHeader>
           <CardTitle className='flex items-center gap-2 text-base'>
             <TrendingUp className='size-4 text-[#10B981]' />
-            Proyeksi Panen Mitra (Active Crop Cycles)
+            Perkiraan Panen Lahan Binaan
           </CardTitle>
-          <CardDescription className='text-xs'>
-            Nilai estimasi panen & NDVI tidak pernah dikarang; ditampilkan &ldquo;Belum ada data valid&rdquo; jika masih null.
+          <CardDescription className='text-sm'>
+            Pantau jadwal perkiraan panen, hasil panen, dan tingkat kehijauan tanaman (NDVI) pada lahan petani binaan.
           </CardDescription>
         </CardHeader>
         <CardContent className='overflow-x-auto'>
           <table className='w-full text-left text-xs'>
             <thead className='border-b text-muted-foreground'>
               <tr>
-                <th className='pb-2.5 pr-4'>Petani & Blok</th>
-                <th className='pb-2.5 pr-4'>Komoditas</th>
-                <th className='pb-2.5 pr-4'>Fase</th>
-                <th className='pb-2.5 pr-4'>Est. Panen</th>
-                <th className='pb-2.5 pr-4'>Est. Hasil (Ton)</th>
-                <th className='pb-2.5 pr-4'>NDVI</th>
-                <th className='pb-2.5'>Logistik</th>
+                <th className='pb-2.5 pr-4'>Petani &amp; Lahan</th>
+                <th className='pb-2.5 pr-4'>Tanaman</th>
+                <th className='pb-2.5 pr-4'>Tahap Saat Ini</th>
+                <th className='pb-2.5 pr-4'>Perkiraan Panen</th>
+                <th className='pb-2.5 pr-4'>Perkiraan Hasil</th>
+                <th className='pb-2.5 pr-4'>Kehijauan (NDVI)</th>
+                <th className='pb-2.5'>Jadwal Logistik</th>
               </tr>
             </thead>
             <tbody className='divide-y'>
@@ -90,23 +90,39 @@ export default function MitraPanenLogistikPage() {
                     </td>
                     <td className='py-3 pr-4 font-medium'>{row.crop_name ?? '—'}</td>
                     <td className='py-3 pr-4'>
-                      <Badge variant='outline' className='uppercase'>
-                        {row.current_phase}
+                      <Badge variant='outline'>
+                        {row.current_phase === 'tillage'
+                          ? 'Olah Tanah'
+                          : row.current_phase === 'planting'
+                            ? 'Penanaman'
+                            : row.current_phase === 'maintenance'
+                              ? 'Perawatan'
+                              : row.current_phase === 'harvest'
+                                ? 'Panen'
+                                : row.current_phase}
                       </Badge>
                     </td>
-                    <td className='py-3 pr-4'>{row.estimated_harvest_date ?? '—'}</td>
+                    <td className='py-3 pr-4'>
+                      {row.estimated_harvest_date
+                        ? new Date(row.estimated_harvest_date).toLocaleDateString('id-ID', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                          })
+                        : '—'}
+                    </td>
                     <td className='py-3 pr-4'>
                       {row.estimated_yield_tons !== null ? (
                         <span className='font-semibold'>{row.estimated_yield_tons} ton</span>
                       ) : (
-                        <span className='italic text-muted-foreground'>Belum ada data valid</span>
+                        <span className='text-muted-foreground'>Belum tersedia</span>
                       )}
                     </td>
                     <td className='py-3 pr-4'>
                       {row.ndvi_index !== null ? (
                         <span>{row.ndvi_index}</span>
                       ) : (
-                        <span className='italic text-muted-foreground'>Belum ada data valid</span>
+                        <span className='text-muted-foreground'>Belum tersedia</span>
                       )}
                     </td>
                     <td className='py-3'>{row.logistics_jobs_count} jadwal</td>
@@ -171,11 +187,11 @@ export default function MitraPanenLogistikPage() {
             </div>
             <div className='grid grid-cols-2 gap-2'>
               <div className='space-y-1'>
-                <Label className='text-xs'>Qty</Label>
+                <Label className='text-xs'>Jumlah</Label>
                 <Input value={quantity} onChange={e => setQuantity(e.target.value)} className='h-9 text-xs' />
               </div>
               <div className='space-y-1'>
-                <Label className='text-xs'>Unit</Label>
+                <Label className='text-xs'>Satuan</Label>
                 <Input value={unit} onChange={e => setUnit(e.target.value)} className='h-9 text-xs' />
               </div>
             </div>

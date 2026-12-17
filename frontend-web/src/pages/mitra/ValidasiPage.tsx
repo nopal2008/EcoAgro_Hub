@@ -13,6 +13,56 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { companyApi, consultationApi, plotApi, referenceApi, taskApi } from '@/lib/api/endpoints'
 import { parseApiError } from '@/lib/api/problem'
 
+const FORMULA_LABELS: Record<string, string> = {
+  dolomite_dose: 'Rumus Dosis Kapur Dolomit',
+  spray_window: 'Aturan Batas Aman Penyemprotan',
+  alerts: 'Aturan Peringatan Dini Lahan'
+}
+
+function formatFormulaParams(params: Record<string, unknown> | null | undefined): Array<{ label: string; value: string }> {
+  if (!params || typeof params !== 'object') return []
+
+  const keyLabels: Record<string, string> = {
+    factor: 'Faktor Pengali',
+    roundTo: 'Pembulatan Dosis',
+    capKgHa: 'Batas Maksimal',
+    windMaxKmh: 'Batas Angin Maksimal',
+    rainProbMaxPct: 'Batas Peluang Hujan',
+    slotHours: 'Durasi per Slot',
+    horizonHours: 'Rentang Prakiraan'
+  }
+
+  const items: Array<{ label: string; value: string }> = []
+
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null || v === undefined) continue
+
+    if (typeof v === 'object') {
+      const subEntries = Object.entries(v as Record<string, unknown>)
+        .slice(0, 4)
+        .map(([sk, sv]) => `${sk}: ${sv}`)
+        .join(', ')
+
+      items.push({ label: keyLabels[k] ?? k.replaceAll('_', ' '), value: subEntries })
+    } else {
+      const unit =
+        k === 'windMaxKmh'
+          ? ' km/jam'
+          : k === 'rainProbMaxPct'
+            ? '%'
+            : k === 'capKgHa'
+              ? ' kg/Ha'
+              : k === 'slotHours' || k === 'horizonHours'
+                ? ' jam'
+                : ''
+
+      items.push({ label: keyLabels[k] ?? k.replaceAll('_', ' '), value: `${String(v)}${unit}` })
+    }
+  }
+
+  return items
+}
+
 export default function MitraValidasiPage() {
   const queryClient = useQueryClient()
   const [selectedConsultationId, setSelectedConsultationId] = useState<number | null>(null)
@@ -55,7 +105,7 @@ export default function MitraValidasiPage() {
   const validateDiagnosisMutation = useMutation({
     mutationFn: (messageId: number) => consultationApi.validateDiagnosis(messageId, true),
     onSuccess: () => {
-      toast.success('Pra-diagnosa AI daun berhasil DIVALIDASI oleh Agronomis (HITL)!')
+      toast.success('Hasil pemeriksaan foto daun berhasil disetujui!')
       queryClient.invalidateQueries({ queryKey: ['consultation-messages', activeConsultId] })
     },
     onError: err => toast.error(parseApiError(err).detail)
@@ -64,7 +114,7 @@ export default function MitraValidasiPage() {
   const validateTaskMutation = useMutation({
     mutationFn: (taskIdentifier: string | number) => taskApi.validateTask(taskIdentifier),
     onSuccess: () => {
-      toast.success('Tugas dosis agronomi berhasil divalidasi (audit-logged)!')
+      toast.success('Saran dosis dan tindakan lapangan berhasil disetujui!')
       queryClient.invalidateQueries({ queryKey: ['plot-tasks', activePlotId] })
     },
     onError: err => toast.error(parseApiError(err).detail)
@@ -78,7 +128,7 @@ export default function MitraValidasiPage() {
         source_ref: formulaSourceRef
       }),
     onSuccess: () => {
-      toast.success('Draft versi formula baru berhasil dibuat!')
+      toast.success('Usulan rumus baru berhasil disimpan sebagai draf!')
       queryClient.invalidateQueries({ queryKey: ['formulas'] })
     },
     onError: err => toast.error(parseApiError(err).detail)
@@ -87,7 +137,7 @@ export default function MitraValidasiPage() {
   const validateFormulaMutation = useMutation({
     mutationFn: (publicId: string) => referenceApi.validateFormula(publicId),
     onSuccess: () => {
-      toast.success('Versi formula berhasil divalidasi & diaktifkan!')
+      toast.success('Rumus berhasil disetujui dan langsung digunakan!')
       queryClient.invalidateQueries({ queryKey: ['formulas'] })
     },
     onError: err => toast.error(parseApiError(err).detail)
@@ -97,80 +147,86 @@ export default function MitraValidasiPage() {
 
   return (
     <div className='space-y-5'>
-      <div className='rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200'>
-        <p className='flex items-center gap-2 text-sm font-bold'>
-          <ClipboardCheck className='size-4 text-[#10B981]' />
-          Human-in-the-Loop (HITL) Approval Center — Khusus Agronomis
+      <div className='rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200'>
+        <p className='flex items-center gap-2 text-base font-bold'>
+          <ClipboardCheck className='size-5 text-[#10B981]' />
+          Pusat Persetujuan Agronomis
         </p>
-        <p className='mt-1'>
-          Setiap pra-diagnosa penyakit daun AI, dosis agronomi, dan perubahan rumus kalkulasi wajib divalidasi oleh
-          Agronomis bersertifikat sebelum dianggap final. Semua validasi tercatat permanen di Audit Log.
+        <p className='mt-1 text-xs leading-relaxed sm:text-sm'>
+          Periksa dan setujui hasil deteksi foto daun, takaran kapur/pupuk, serta perubahan rumus agronomi sebelum
+          diterapkan oleh petani. Semua persetujuan tercatat otomatis sebagai riwayat resmi.
         </p>
       </div>
 
       <Tabs defaultValue='ai-leaf' className='space-y-4'>
-        <TabsList>
-          <TabsTrigger value='ai-leaf'>
+        <TabsList className='h-auto flex-wrap'>
+          <TabsTrigger value='ai-leaf' className='px-4 py-2 text-sm'>
             <Sparkles className='mr-1.5 size-4' />
-            Validasi AI Daun ({aiMessages.length})
+            Cek Foto Daun ({aiMessages.length})
           </TabsTrigger>
-          <TabsTrigger value='tasks'>
+          <TabsTrigger value='tasks' className='px-4 py-2 text-sm'>
             <CheckCircle2 className='mr-1.5 size-4' />
-            Validasi Tugas Dosis ({tasks.length})
+            Persetujuan Tugas &amp; Dosis ({tasks.length})
           </TabsTrigger>
-          <TabsTrigger value='formulas'>
+          <TabsTrigger value='formulas' className='px-4 py-2 text-sm'>
             <FlaskConical className='mr-1.5 size-4' />
-            Versi Formula Agronomi ({formulas.length})
+            Standar Rumus Agronomi ({formulas.length})
           </TabsTrigger>
         </TabsList>
 
-        {/* Tab 1: AI Leaf Diagnosis HITL */}
+        {/* Tab 1: Cek Hasil Foto Daun */}
         <TabsContent value='ai-leaf'>
-          <Card className='rounded-xl border-border/80'>
-            <CardHeader className='flex flex-wrap flex-row items-center justify-between gap-2'>
+          <Card className='rounded-2xl border-border/80'>
+            <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2'>
               <div>
-                <CardTitle className='text-base'>Tinjauan Pra-Diagnosa Penyakit Daun AI</CardTitle>
-                <CardDescription className='text-xs'>Pilih konsultasi untuk meninjau hasil AI daun.</CardDescription>
+                <CardTitle className='text-base'>Tinjauan Pemeriksaan Foto Daun</CardTitle>
+                <CardDescription className='text-sm'>
+                  Pilih sesi konsultasi petani untuk meninjau dan menyetujui hasil deteksi penyakit daun.
+                </CardDescription>
               </div>
               <select
                 value={activeConsultId ?? ''}
                 onChange={e => setSelectedConsultationId(Number(e.target.value))}
-                className='h-8 rounded-md border border-input bg-background px-2.5 text-xs'
+                className='h-9 rounded-md border border-input bg-background px-3 text-sm'
               >
                 {consultations.map(c => (
                   <option key={c.id} value={c.id}>
-                    #{c.id} — {c.subject} ({c.land_plot?.plot_name})
+                    {c.subject} ({c.land_plot?.plot_name})
                   </option>
                 ))}
               </select>
             </CardHeader>
             <CardContent className='space-y-3'>
               {aiMessages.length === 0 ? (
-                <p className='rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground'>
-                  Belum ada pesan dengan pra-diagnosa AI pada konsultasi ini.
+                <p className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
+                  Belum ada foto daun yang perlu diperiksa pada sesi konsultasi ini.
                 </p>
               ) : (
                 aiMessages.map(msg => (
-                  <div key={msg.id} className='flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-xs'>
+                  <div
+                    key={msg.id}
+                    className='flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm'
+                  >
                     <div className='space-y-1'>
                       <p className='font-bold'>
                         {msg.ai_diagnosis_payload?.disease_name ??
                           msg.ai_diagnosis_payload?.disease ??
-                          msg.ai_diagnosis_payload?.status ??
-                          'Pra-Diagnosa AI'}
+                          (msg.ai_diagnosis_payload?.status === 'pending'
+                            ? 'Sedang Dianalisis Sistem'
+                            : 'Hasil Cek Foto Daun')}
                       </p>
-                      <p className='text-muted-foreground'>{msg.message}</p>
+                      <p className='text-xs text-muted-foreground'>{msg.message}</p>
                     </div>
                     {msg.is_agronomist_validated ? (
-                      <Badge className='bg-emerald-600 text-white'>Tervalidasi Agronomis</Badge>
+                      <Badge className='bg-emerald-600 text-white'>Sudah Disetujui</Badge>
                     ) : (
                       <Button
                         size='sm'
                         disabled={validateDiagnosisMutation.isPending}
                         onClick={() => validateDiagnosisMutation.mutate(msg.id)}
-                        className='bg-[#10B981] text-white hover:bg-[#059669]'
+                        className='rounded-full bg-[#10B981] text-white hover:bg-[#059669]'
                       >
-                        Validasi Diagnosa
+                        Setujui Diagnosa
                       </Button>
                     )}
                   </div>
@@ -180,18 +236,20 @@ export default function MitraValidasiPage() {
           </Card>
         </TabsContent>
 
-        {/* Tab 2: Action Task Validation */}
+        {/* Tab 2: Persetujuan Tugas & Dosis */}
         <TabsContent value='tasks'>
-          <Card className='rounded-xl border-border/80'>
-            <CardHeader className='flex flex-wrap flex-row items-center justify-between gap-2'>
+          <Card className='rounded-2xl border-border/80'>
+            <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2'>
               <div>
-                <CardTitle className='text-base'>Validasi Tugas Dosis & Tindakan Agronomi</CardTitle>
-                <CardDescription className='text-xs'>Pilih blok lahan mitra untuk memvalidasi tugas.</CardDescription>
+                <CardTitle className='text-base'>Persetujuan Tugas &amp; Takaran Lapangan</CardTitle>
+                <CardDescription className='text-sm'>
+                  Pilih blok lahan mitra untuk menyetujui anjuran pengapuran atau tindakan lapangan.
+                </CardDescription>
               </div>
               <select
                 value={activePlotId ?? ''}
                 onChange={e => setSelectedPlotId(Number(e.target.value))}
-                className='h-8 rounded-md border border-input bg-background px-2.5 text-xs'
+                className='h-9 rounded-md border border-input bg-background px-3 text-sm'
               >
                 {plots.map(p => (
                   <option key={p.id} value={p.id}>
@@ -202,26 +260,31 @@ export default function MitraValidasiPage() {
             </CardHeader>
             <CardContent className='space-y-3'>
               {tasks.length === 0 ? (
-                <p className='rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground'>
-                  Belum ada tugas pada blok ini.
+                <p className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
+                  Belum ada tugas lapangan pada blok ini.
                 </p>
               ) : (
                 tasks.map(t => (
-                  <div key={t.id} className='flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-xs'>
+                  <div
+                    key={t.id}
+                    className='flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm'
+                  >
                     <div className='space-y-1'>
                       <p className='font-bold'>{t.title}</p>
-                      <p className='text-muted-foreground'>{t.exact_action ?? t.condition_detected}</p>
+                      <p className='text-xs leading-relaxed text-muted-foreground'>
+                        {t.exact_action ?? t.condition_detected}
+                      </p>
                     </div>
                     {t.validated_at ? (
-                      <Badge className='bg-emerald-600 text-white'>Tervalidasi</Badge>
+                      <Badge className='bg-emerald-600 text-white'>Sudah Disetujui</Badge>
                     ) : (
                       <Button
                         size='sm'
                         disabled={validateTaskMutation.isPending}
                         onClick={() => validateTaskMutation.mutate(t.public_id ?? t.id)}
-                        className='bg-[#10B981] text-white hover:bg-[#059669]'
+                        className='rounded-full bg-[#10B981] text-white hover:bg-[#059669]'
                       >
-                        Validasi Dosis
+                        Setujui Dosis
                       </Button>
                     )}
                   </div>
@@ -231,11 +294,14 @@ export default function MitraValidasiPage() {
           </Card>
         </TabsContent>
 
-        {/* Tab 3: Formula Versioning */}
+        {/* Tab 3: Standar Rumus Agronomi */}
         <TabsContent value='formulas' className='space-y-4'>
-          <Card className='rounded-xl border-border/80'>
+          <Card className='rounded-2xl border-border/80'>
             <CardHeader>
-              <CardTitle className='text-base'>Buat Draft Versi Formula Baru</CardTitle>
+              <CardTitle className='text-base'>Ajukan Pembaruan Rumus Agronomi</CardTitle>
+              <CardDescription className='text-sm'>
+                Rumus baru akan disimpan sebagai draf terlebih dahulu hingga disetujui agar perhitungan petani tetap aman.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <form
@@ -246,88 +312,103 @@ export default function MitraValidasiPage() {
                 className='grid gap-3 sm:grid-cols-4'
               >
                 <div className='space-y-1'>
-                  <Label className='text-xs'>Kode Formula</Label>
+                  <Label className='text-xs'>Jenis Rumus</Label>
                   <select
                     value={formulaCode}
                     onChange={e => setFormulaCode(e.target.value)}
-                    className='flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs'
+                    className='flex h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm'
                   >
-                    <option value='dolomite_dose'>dolomite_dose</option>
-                    <option value='spray_window'>spray_window</option>
-                    <option value='alerts'>alerts</option>
+                    <option value='dolomite_dose'>Rumus Dosis Kapur Dolomit</option>
+                    <option value='spray_window'>Aturan Batas Aman Semprot</option>
+                    <option value='alerts'>Aturan Peringatan Dini</option>
                   </select>
                 </div>
                 <div className='space-y-1'>
-                  <Label className='text-xs'>Faktor Parameter</Label>
+                  <Label className='text-xs'>Nilai Faktor</Label>
                   <Input
                     type='number'
                     step='0.1'
                     value={formulaFactor}
                     onChange={e => setFormulaFactor(e.target.value)}
-                    className='h-9 text-xs'
+                    className='h-9 text-sm'
                   />
                 </div>
                 <div className='space-y-1'>
-                  <Label className='text-xs'>Referensi Ilmiah</Label>
+                  <Label className='text-xs'>Sumber / Referensi</Label>
                   <Input
                     value={formulaSourceRef}
                     onChange={e => setFormulaSourceRef(e.target.value)}
-                    className='h-9 text-xs'
+                    className='h-9 text-sm'
                   />
                 </div>
                 <div className='flex items-end'>
                   <Button
                     type='submit'
                     disabled={createFormulaMutation.isPending}
-                    className='h-9 w-full bg-[#10B981] text-xs text-white hover:bg-[#059669]'
+                    className='h-9 w-full rounded-full bg-[#10B981] text-sm text-white hover:bg-[#059669]'
                   >
                     {createFormulaMutation.isPending ? (
-                      <Loader2 className='mr-1.5 size-3.5 animate-spin' />
+                      <Loader2 className='mr-1.5 size-4 animate-spin' />
                     ) : (
-                      <Plus className='mr-1.5 size-3.5' />
+                      <Plus className='mr-1.5 size-4' />
                     )}
-                    Simpan Draft
+                    Simpan Draf
                   </Button>
                 </div>
               </form>
             </CardContent>
           </Card>
 
-          <div className='space-y-2.5'>
-            {formulas.map(f => (
-              <Card key={f.public_id} className='rounded-xl border-border/80'>
-                <CardContent className='flex flex-wrap items-center justify-between gap-3 p-4 text-xs'>
-                  <div className='space-y-1'>
-                    <div className='flex items-center gap-2'>
-                      <span className='text-sm font-bold'>
-                        {f.code} v{f.version}
-                      </span>
-                      <Badge
-                        className={
-                          f.status === 'validated'
-                            ? 'bg-emerald-500/15 text-emerald-700'
-                            : 'bg-amber-500/15 text-amber-700'
-                        }
-                      >
-                        {f.status}
-                      </Badge>
+          <div className='space-y-3'>
+            {formulas.map(f => {
+              const paramChips = formatFormulaParams(f.params as Record<string, unknown>)
+
+              return (
+                <Card key={f.public_id} className='rounded-2xl border-border/80'>
+                  <CardContent className='flex flex-wrap items-center justify-between gap-3 p-4 text-sm'>
+                    <div className='space-y-2'>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        <span className='font-bold'>
+                          {FORMULA_LABELS[f.code] ?? f.code} (Versi {f.version})
+                        </span>
+                        <Badge
+                          className={
+                            f.status === 'validated'
+                              ? 'bg-emerald-500/15 text-emerald-700'
+                              : 'bg-amber-500/15 text-amber-700'
+                          }
+                        >
+                          {f.status === 'validated' ? 'Aktif & Disetujui' : 'Menunggu Persetujuan'}
+                        </Badge>
+                      </div>
+                      {paramChips.length > 0 && (
+                        <div className='flex flex-wrap gap-1.5'>
+                          {paramChips.map(chip => (
+                            <span
+                              key={chip.label}
+                              className='rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground'
+                            >
+                              {chip.label}: <strong>{chip.value}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {f.source_ref && <p className='text-xs text-muted-foreground'>Referensi: {f.source_ref}</p>}
                     </div>
-                    <p className='font-mono text-[11px] text-muted-foreground'>{JSON.stringify(f.params)}</p>
-                    {f.source_ref && <p className='text-muted-foreground'>Ref: {f.source_ref}</p>}
-                  </div>
-                  {f.status === 'draft' && (
-                    <Button
-                      size='sm'
-                      disabled={validateFormulaMutation.isPending}
-                      onClick={() => validateFormulaMutation.mutate(f.public_id)}
-                      className='bg-[#10B981] text-white hover:bg-[#059669]'
-                    >
-                      Validasi Formula
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+                    {f.status === 'draft' && (
+                      <Button
+                        size='sm'
+                        disabled={validateFormulaMutation.isPending}
+                        onClick={() => validateFormulaMutation.mutate(f.public_id)}
+                        className='rounded-full bg-[#10B981] text-white hover:bg-[#059669]'
+                      >
+                        Setujui &amp; Aktifkan
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })}
           </div>
         </TabsContent>
       </Tabs>

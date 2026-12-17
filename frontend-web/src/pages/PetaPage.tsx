@@ -76,7 +76,7 @@ export default function PetaPage() {
     },
     onSuccess: created => {
       toast.success(
-        `Blok "${created.plot_name}" berhasil disimpan! Luas geodesik server: ${Number(created.area_hectares).toFixed(2)} Ha.`
+        `Blok "${created.plot_name}" berhasil disimpan! Luas lahan terhitung: ${Number(created.area_hectares).toFixed(2)} Ha.`
       )
       setPlotName('')
       setDrawnPolygon(null)
@@ -89,7 +89,7 @@ export default function PetaPage() {
   const ackMutation = useMutation({
     mutationFn: (publicId: string) => alertApi.acknowledge(publicId),
     onSuccess: () => {
-      toast.success('Alert ditandai sudah diketahui (Acknowledged)')
+      toast.success('Peringatan ditandai sudah dicek')
       queryClient.invalidateQueries({ queryKey: ['alerts'] })
       queryClient.invalidateQueries({ queryKey: ['plot-dashboard'] })
     },
@@ -99,7 +99,7 @@ export default function PetaPage() {
   const resolveMutation = useMutation({
     mutationFn: (publicId: string) => alertApi.resolve(publicId),
     onSuccess: () => {
-      toast.success('Alert diselesaikan & status risiko blok dihitung ulang!')
+      toast.success('Peringatan selesai ditangani & kondisi blok diperbarui!')
       queryClient.invalidateQueries({ queryKey: ['alerts'] })
       queryClient.invalidateQueries({ queryKey: ['plots'] })
       queryClient.invalidateQueries({ queryKey: ['plot-dashboard'] })
@@ -115,11 +115,11 @@ export default function PetaPage() {
           <CardHeader className='pb-3'>
             <CardTitle className='flex items-center gap-2 text-base font-bold'>
               <MapPin className='size-4 text-[#10B981]' />
-              Peta Interaktif GIS & Gambar Poligon Blok Lahan
+              Peta Lahan &amp; Gambar Batas Blok
             </CardTitle>
-            <CardDescription className='text-xs'>
-              Gunakan alat poligon / persegi di sisi kiri atas peta untuk menggambar batas blok lahan baru. Luas
-              hektare dihitung otomatis secara geodesik di server.
+            <CardDescription className='text-sm'>
+              Gunakan alat gambar di sisi kiri atas peta untuk menandai batas lahan baru. Luas lahan (hektare) akan
+              dihitung otomatis.
             </CardDescription>
           </CardHeader>
           <CardContent className='space-y-4'>
@@ -139,8 +139,8 @@ export default function PetaPage() {
                 <h3 className='text-sm font-semibold'>Simpan Blok Lahan Baru</h3>
                 <Badge variant={drawnPolygon ? 'default' : 'outline'} className={drawnPolygon ? 'bg-[#10B981]' : ''}>
                   {drawnPolygon
-                    ? `Poligon Siap (${drawnPolygon.coordinates[0]?.length ?? 0} titik)`
-                    : 'Belum ada poligon digambar'}
+                    ? `Batas Lahan Siap (${drawnPolygon.coordinates[0]?.length ?? 0} titik)`
+                    : 'Belum ada batas lahan digambar'}
                 </Badge>
               </div>
 
@@ -229,7 +229,7 @@ export default function PetaPage() {
                       className='w-full bg-[#10B981] text-white hover:bg-[#059669]'
                     >
                       {createPlotMutation.isPending && <Loader2 className='mr-2 size-4 animate-spin' />}
-                      Simpan Poligon Blok ke Server
+                      Simpan Blok Lahan Baru
                     </Button>
                   </div>
                 </form>
@@ -244,7 +244,7 @@ export default function PetaPage() {
         <CardHeader className='pb-3'>
           <CardTitle className='flex items-center gap-2 text-base font-bold'>
             <AlertTriangle className='size-4 text-amber-500' />
-            Daftar Peringatan (Alerts)
+            Peringatan Kondisi Lahan
           </CardTitle>
           <div className='flex flex-wrap gap-1.5 pt-2'>
             {[
@@ -273,62 +273,81 @@ export default function PetaPage() {
           {alertsLoading ? (
             <Skeleton className='h-40 w-full' />
           ) : alerts.length === 0 ? (
-            <div className='rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground'>
-              Tidak ada alert untuk filter ini.
+            <div className='rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground'>
+              Tidak ada peringatan pada kategori ini.
             </div>
           ) : (
-            alerts.map(alert => (
-              <div key={alert.public_id} className='rounded-xl border border-border p-3 text-xs'>
-                <div className='flex items-center justify-between gap-2'>
-                  <Badge
-                    variant='outline'
-                    className={cn(
-                      'text-[10px] uppercase',
-                      alert.severity === 'critical'
-                        ? 'border-red-300 bg-red-50 text-red-700'
-                        : 'border-amber-300 bg-amber-50 text-amber-700'
-                    )}
-                  >
-                    {alert.alert_type.replace('_', ' ')}
-                  </Badge>
-                  <span className='text-[10px] text-muted-foreground'>{alert.state}</span>
-                </div>
-                <p className='mt-2 font-semibold text-foreground'>
-                  {alert.title ?? alert.alert_type.replace('_', ' ')}
-                </p>
-                {(alert.description || alert.message) && (
-                  <p className='mt-0.5 text-muted-foreground'>{alert.description ?? alert.message}</p>
-                )}
-                {alert.land_plot && (
-                  <p className='mt-1 text-[11px] text-muted-foreground'>Blok: {alert.land_plot.plot_name}</p>
-                )}
-                {!alert.is_resolved && (
-                  <div className='mt-3 flex gap-2'>
-                    {alert.state === 'open' && (
+            alerts.map(alert => {
+              const typeLabels: Record<string, string> = {
+                pest_risk: 'Risiko Hama / Penyakit',
+                acid_soil: 'Tanah Terlalu Asam',
+                spray_drift: 'Angin Terlalu Kencang',
+                wash_off: 'Peluang Hujan Tinggi',
+                drought: 'Lahan Kekeringan',
+                flood: 'Risiko Genangan Air',
+                sensor_offline: 'Alat Sensor Mati'
+              }
+              const stateLabels: Record<string, string> = {
+                open: 'Aktif',
+                acknowledged: 'Sudah Dicek',
+                resolved: 'Selesai'
+              }
+              const friendlyType = typeLabels[alert.alert_type] ?? alert.alert_type.replaceAll('_', ' ')
+              const friendlyState = stateLabels[alert.state] ?? alert.state
+
+              return (
+                <div key={alert.public_id} className='rounded-xl border border-border p-3.5 text-sm'>
+                  <div className='flex items-center justify-between gap-2'>
+                    <Badge
+                      variant='outline'
+                      className={cn(
+                        'text-[11px] font-semibold',
+                        alert.severity === 'critical'
+                          ? 'border-red-300 bg-red-50 text-red-700'
+                          : 'border-amber-300 bg-amber-50 text-amber-700'
+                      )}
+                    >
+                      {friendlyType}
+                    </Badge>
+                    <span className='text-xs font-medium text-muted-foreground'>{friendlyState}</span>
+                  </div>
+                  <p className='mt-2 font-bold text-foreground'>{alert.title ?? friendlyType}</p>
+                  {(alert.description || alert.message) && (
+                    <p className='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                      {alert.description ?? alert.message}
+                    </p>
+                  )}
+                  {alert.land_plot && (
+                    <p className='mt-1.5 text-xs text-muted-foreground'>Lahan: {alert.land_plot.plot_name}</p>
+                  )}
+                  {!alert.is_resolved && (
+                    <div className='mt-3 flex gap-2'>
+                      {alert.state === 'open' && (
+                        <Button
+                          size='sm'
+                          variant='outline'
+                          className='h-8 flex-1 text-xs'
+                          disabled={ackMutation.isPending}
+                          onClick={() => ackMutation.mutate(alert.public_id)}
+                        >
+                          <Check className='mr-1 size-3.5' />
+                          Sudah Dicek
+                        </Button>
+                      )}
                       <Button
                         size='sm'
-                        variant='outline'
-                        className='h-7 flex-1 text-xs'
-                        disabled={ackMutation.isPending}
-                        onClick={() => ackMutation.mutate(alert.public_id)}
+                        className='h-8 flex-1 bg-[#10B981] text-xs text-white hover:bg-[#059669]'
+                        disabled={resolveMutation.isPending}
+                        onClick={() => resolveMutation.mutate(alert.public_id)}
                       >
-                        <Check className='mr-1 size-3' />
-                        Acknowledge
+                        <CheckCheck className='mr-1 size-3.5' />
+                        Tandai Selesai
                       </Button>
-                    )}
-                    <Button
-                      size='sm'
-                      className='h-7 flex-1 bg-[#10B981] text-xs text-white hover:bg-[#059669]'
-                      disabled={resolveMutation.isPending}
-                      onClick={() => resolveMutation.mutate(alert.public_id)}
-                    >
-                      <CheckCheck className='mr-1 size-3' />
-                      Resolve
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))
+                    </div>
+                  )}
+                </div>
+              )
+            })
           )}
         </CardContent>
       </Card>
