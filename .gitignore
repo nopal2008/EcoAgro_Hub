@@ -25,3 +25,13 @@ ai-gis-service/.venv/
 ai-gis-service/venv/
 ai-gis-service/__pycache__/
 *.pyc
+
+# Frontend Web (React + Vite)
+frontend-web/node_modules/
+frontend-web/dist/
+frontend-web/.env
+frontend-web/.env.local
+frontend-web/.env.*.local
+
+# Local design references (not tracked)
+refrensi-web/

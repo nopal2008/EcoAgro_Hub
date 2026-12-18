@@ -1,6 +1,6 @@
-# EcoAgro Hub — Backend & AI-GIS Platform
+# EcoAgro Hub — Fullstack Eco-IoT & Agro-Collaboration Platform
 
-Backend API, decision engine agronomi, manajemen IoT & cuaca dual-mode, kolaborasi petani–agronomis (PT Pertanian), serta layanan AI & GIS (spore drift & pra-diagnosa daun) untuk **EcoAgro Hub**.
+Platform fullstack pemantauan lahan dual-mode (**API BMKG/NASA ⇄ Sensor IoT**), peta GIS interaktif, decision engine agronomi, kolaborasi petani–agronomis (**Human-in-the-Loop**), serta layanan AI & GIS (spore drift & pra-diagnosa daun) untuk **EcoAgro Hub**.
 
 ---
 
@@ -10,8 +10,10 @@ Backend API, decision engine agronomi, manajemen IoT & cuaca dual-mode, kolabora
 EcoAgro_Hub/
 ├── backend-laravel/     # REST API utama (Laravel 13, PHP 8.3, Sanctum, Spatie RBAC, Reverb, MySQL 8.4)
 ├── ai-gis-service/      # Microservice AI & GIS (Python FastAPI + Shapely)
+├── frontend-web/        # Frontend SPA (React 19, Vite 6, TypeScript, Tailwind CSS v4, shadcn/ui, Leaflet)
 ├── docker-compose.yml   # Infrastruktur lokal: MySQL 8.4 (port 3307), Redis 7 (6379), MinIO (9000/9001)
 ├── API-ENDPOINTS.md     # Daftar lengkap 81+ endpoint terverifikasi (siap pakai untuk tim Frontend)
+├── API-TESTING-GUIDE.md # Panduan testing Postman & PHPUnit
 ├── PRD-backend.md       # Spesifikasi kebutuhan backend (M1–M19)
 ├── ERD.md               # Entity-Relationship Diagram
 ├── schema.prisma        # Referensi skema data
@@ -37,6 +39,7 @@ Pastikan perangkat Anda sudah terpasang:
 - **Docker Desktop** (untuk MySQL 8.4, Redis, dan MinIO)
 - **PHP >= 8.3** & **Composer**
 - **Python >= 3.10** (untuk `ai-gis-service`)
+- **Node.js >= 20** & **npm >= 10** (untuk `frontend-web`)
 - **Git**
 
 ---
@@ -94,11 +97,29 @@ Aktifkan virtual environment lalu install dependensi:
   pip install -r requirements.txt
   ```
 
+### 5. Setup Frontend Web (`frontend-web/`)
+Buka terminal baru dari root repo:
+```bash
+cd frontend-web
+npm install
+```
+Salin file environment contoh menjadi `.env.local`:
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env.local
+  ```
+- **macOS / Linux:**
+  ```bash
+  cp .env.example .env.local
+  ```
+
+> File `.env.example` sudah langsung diarahkan ke Backend Laravel (`http://127.0.0.1:8000/api/v1`) dan Reverb lokal (`localhost:8080`). Panduan lengkap struktur, routing, dan alur frontend tersedia di 👉 **[frontend-web/README.md](./frontend-web/README.md)** dan dokumentasi visual PDF di 👉 **[docs/EcoAgro-Hub-Documentation.pdf](./docs/EcoAgro-Hub-Documentation.pdf)**.
+
 ---
 
 ## Menjalankan Aplikasi
 
-Jalankan layanan pada terminal terpisah:
+Jalankan layanan pada terminal terpisah (dari root repo `EcoAgro_Hub/`):
 
 1. **Backend API Laravel (port `8000`):**
    ```bash
@@ -106,11 +127,25 @@ Jalankan layanan pada terminal terpisah:
    php artisan serve
    ```
 2. **AI & GIS Service (port `8001`):**
+   - **Windows (PowerShell):**
+     ```powershell
+     cd ai-gis-service
+     .\.venv\Scripts\Activate.ps1
+     uvicorn main:app --host 127.0.0.1 --port 8001 --reload
+     ```
+   - **macOS / Linux:**
+     ```bash
+     cd ai-gis-service
+     source .venv/bin/activate
+     uvicorn main:app --host 127.0.0.1 --port 8001 --reload
+     ```
+3. **Frontend Web SPA (port `5173`):**
    ```bash
-   cd ai-gis-service
-   uvicorn main:app --host 127.0.0.1 --port 8001 --reload
+   cd frontend-web
+   npm run dev
    ```
-3. **Opsional — Queue Worker & WebSocket Reverb:**
+   Buka browser di **`http://localhost:5173`** (gunakan **Quick Login Akun Demo** di `/login`).
+4. **Opsional — Queue Worker & WebSocket Reverb:**
    ```bash
    cd backend-laravel
    php artisan queue:work
@@ -121,6 +156,7 @@ Jalankan layanan pada terminal terpisah:
 ```bash
 curl http://127.0.0.1:8000/api/healthz
 curl http://127.0.0.1:8000/api/readyz
+curl http://127.0.0.1:8000/api/system-check
 curl http://127.0.0.1:8001/health
 ```
 
